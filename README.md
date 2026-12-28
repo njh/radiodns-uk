@@ -89,9 +89,9 @@ Run `rake -T` to see a list of the individual tasks:
 
 You can then run a local webserver using:
 
-    $ bundle exec shotgun
+    $ bundle exec rerun -- thin -a localhost -p 9393 start
 
-Shotgun will reload the application after every request, which makes development much easier.
+Rerun will restart the application whenever a file changes, which makes development much easier.
 
 And then open the following URL in your browser: [http://localhost:9393/]
 

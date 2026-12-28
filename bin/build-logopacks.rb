@@ -47,7 +47,7 @@ def logo_filename(logo)
 end
 
 def create_logopack_zip(zip_filepath, dirname, logos)
-  Zip::File.open(zip_filepath, Zip::File::CREATE) do |zip|
+  Zip::File.open(zip_filepath, create: true) do |zip|
     if zip.find_entry(dirname).nil?
       zip.mkdir(dirname)
     end
