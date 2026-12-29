@@ -141,7 +141,7 @@
       <% break if logo.pixels > 76800 %>
       <div class="float-start m-2">
       <h5><%= logo.size %></h5>
-        <a href="<%= logo.url %>">
+        <a href="<%= safe_url?(logo.url) ? logo.url : '#' %>">
         <img class="img-thumbnail"
              src="<%= logo.url %>"
              width="<%= logo.width %>"
@@ -176,5 +176,5 @@
 </div>
 
 <script type="application/ld+json">
-  <%== render('services_show.jsonld', engine: 'yajl') %>
+  <%== embed_jsonld('services_show.jsonld') %>
 </script>

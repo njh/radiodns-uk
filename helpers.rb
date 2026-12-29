@@ -10,9 +10,32 @@ def content_tag(element, body=nil, options={})
   end
 end
 
+# The types of link that are used in SI files and are safe to display
+SAFE_URL_SCHEMES = ['http', 'https', 'mailto', 'postal', 'sms', 'tel']
+
+# Check that it is safe to link to a URL that came from somebody else
+# For example 'javascript:' URLs would run a script on our site when clicked on
+def safe_url?(url)
+  # Web browsers ignore leading control characters/spaces and any tabs/newlines
+  url = url.to_s.scrub('').sub(/\A[\x00-\x20]+/, '').delete("\t\r\n")
+  scheme = url[/\A([^\/?#:]*):/, 1]
+  scheme.nil? || SAFE_URL_SCHEMES.include?(scheme.downcase)
+end
+
+# Displays just the text, if it isn't safe to link to the URL
 def link_to(text, href=nil, options={})
   options[:href] ||= (href || text)
-  content_tag('a', text, options)
+  if safe_url?(options[:href])
+    content_tag('a', text, options)
+  else
+    Erubi.h(text)
+  end
+end
+
+# Render a JSON-LD template, so that it can be put inside a <script> element
+def embed_jsonld(template)
+  # Escape '<', otherwise '</script>' in a string would end the script element
+  render(template, :engine => 'yajl').gsub('<') { '\u003c' }
 end
 
 def nav_item(text, href)
