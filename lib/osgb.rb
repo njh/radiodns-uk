@@ -56,10 +56,9 @@ module OSGB
 
   # Normalise National Grid Reference (OSGB36) - we only use 6-digits
   def self.normalise(ngr)
-    parts = parse(ngr)
-    parts[1] /= 100
-    parts[2] /= 100
-    "#{parts[0]}#{parts[1]}#{parts[2]}"
+    letters, easting, northing = parse(ngr)
+    # Leading zeros are significant, so always pad to 3 digits
+    format('%s%03d%03d', letters, easting / 100, northing / 100)
   end
 
   def self.letters_to_metres(code)

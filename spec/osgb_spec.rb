@@ -36,6 +36,26 @@ describe OSGB do
     it 'returns the 6-digit NGR when given NGR with spaces' do
       expect(OSGB.normalise('TQ 7905 8671')).to eq('TQ790867')
     end
+
+    it 'keeps leading zeros in the easting' do
+      expect(OSGB.normalise('SO034123')).to eq('SO034123')
+    end
+
+    it 'keeps leading zeros in the northing' do
+      expect(OSGB.normalise('ST 2221 0145')).to eq('ST222014')
+    end
+
+    it 'keeps leading zeros in both the easting and northing' do
+      expect(OSGB.normalise('SO0341001299')).to eq('SO034012')
+    end
+
+    it 'keeps an easting and northing of zero' do
+      expect(OSGB.normalise('SV000000')).to eq('SV000000')
+    end
+
+    it 'returns a NGR that can be parsed again' do
+      expect(OSGB.parse(OSGB.normalise('SO 0341 0129'))).to eq(['SO', 3400, 1200])
+    end
   end
   
   describe '.letters_to_metres' do
