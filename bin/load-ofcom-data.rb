@@ -204,9 +204,15 @@ end
 xlsx = Roo::Spreadsheet.open('TxParams.xlsx')
 puts "TxParams Sheets: #{xlsx.sheets.join(', ')}"
 
-# Use a transaction for each sheet, because committing every row individually is slow
-DB.transaction { import_dab(xlsx, 'DAB') }
-DB.transaction { import_fm(xlsx, 'VHF') }
+# Use a single transaction, because committing every row individually is slow
+# and so that a failed import doesn't leave behind incomplete power totals
+DB.transaction do
+  # The power of each row gets added to the total, so start again from zero
+  Transmitter.dataset.update(:total_power => 0)
+
+  import_dab(xlsx, 'DAB')
+  import_fm(xlsx, 'VHF')
+end
 
 puts "   DAB Bearers: #{Bearer.where(:type => Bearer::TYPE_DAB).count}"
 puts "    FM Bearers: #{Bearer.where(:type => Bearer::TYPE_FM).count}"
