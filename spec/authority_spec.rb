@@ -1,4 +1,5 @@
 require 'spec_helper'
+require 'tmpdir'
 
 describe Authority do
   let (:authority) { Authority.new(:fqdn => 'rdns.example.com') }
@@ -151,6 +152,151 @@ describe Authority do
       let (:authority) { Authority.new(:fqdn => 'rdns.example.com') }
       it 'returns the FQDN' do
         expect(authority.to_s).to eq("rdns.example.com")
+      end
+    end
+  end
+
+  describe '.valid' do
+    it 'excludes authorities without a FQDN' do
+      authority.save
+      Authority.create(:fqdn => nil)
+      expect(Authority.valid.all).to eq([authority])
+    end
+  end
+
+  describe '#services' do
+    it 'returns the services, ordered by sort name' do
+      authority.save
+      zebra = Service.create(:long_name => 'Zebra FM', :authority => authority)
+      beach = Service.create(:long_name => 'The Beach', :authority => authority)
+      expect(authority.reload.services).to eq([beach, zebra])
+    end
+  end
+
+  describe 'validation' do
+    it 'does not allow two authorities with the same FQDN' do
+      authority.save
+      expect(Authority.new(:fqdn => 'rdns.example.com')).not_to be_valid
+    end
+  end
+
+  describe '#lookup_applications!' do
+    let(:authority) { Authority.create(:fqdn => 'rdns.example.com', :radioepg_server => 'old.example.com:80') }
+    let(:dns_service) { double('RadioDNS::Service', :application => nil) }
+
+    # Never perform real DNS lookups
+    before(:each) do
+      allow(RadioDNS::Service).to receive(:new).with('rdns.example.com').and_return(dns_service)
+      allow($stdout).to receive(:write)
+    end
+
+    def stub_radioepg(host, port)
+      allow(dns_service).to receive(:application).with(:radioepg).
+        and_return(double(:host => host, :port => port))
+    end
+
+    it 'stores the host and port of the applications that are found' do
+      stub_radioepg('epg.example.com', 8080)
+      authority.lookup_applications!
+      authority.reload
+      expect(authority.radioepg_server).to eql('epg.example.com:8080')
+      expect(authority.radiovis_server).to be_nil
+    end
+
+    it 'clears the server if the application is no longer advertised' do
+      authority.lookup_applications!
+      expect(authority.reload.radioepg_server).to be_nil
+    end
+
+    it 'clears the server if the hostname is invalid' do
+      stub_radioepg('my_host.example.com', 80)
+      authority.lookup_applications!
+      expect(authority.reload.radioepg_server).to be_nil
+    end
+
+    [0, 65536].each do |port|
+      it "clears the server if the port is #{port}" do
+        stub_radioepg('epg.example.com', port)
+        authority.lookup_applications!
+        expect(authority.reload.radioepg_server).to be_nil
+      end
+    end
+
+    it 'clears the server if the DNS lookup fails' do
+      allow(dns_service).to receive(:application).and_raise(Resolv::ResolvError)
+      authority.lookup_applications!
+      expect(authority.reload.radioepg_server).to be_nil
+    end
+  end
+
+  describe 'downloading' do
+    let(:authority) { Authority.create(:fqdn => 'rdns.example.com', :radioepg_server => 'epg.example.com:80') }
+    let(:si_uri) { URI('http://epg.example.com/radiodns/spi/3.1/SI.xml') }
+    let(:success) {
+      Net::HTTPOK.new('1.1', '200', 'OK').tap do |res|
+        allow(res).to receive(:body).and_return('<serviceInformation/>')
+      end
+    }
+    let(:not_found) { Net::HTTPNotFound.new('1.1', '404', 'Not Found') }
+
+    def redirect_to(location)
+      Net::HTTPFound.new('1.1', '302', 'Found').tap {|res| res['Location'] = location }
+    end
+
+    describe '#get_recursive' do
+      it 'follows redirects' do
+        allow(Net::HTTP).to receive(:get_response).with(si_uri).
+          and_return(redirect_to('https://cdn.example.com/SI.xml'))
+        allow(Net::HTTP).to receive(:get_response).with(URI('https://cdn.example.com/SI.xml')).
+          and_return(success)
+        expect(authority.get_recursive(si_uri)).to be(success)
+      end
+
+      it 'gives up if there are too many redirects' do
+        allow(Net::HTTP).to receive(:get_response).and_return(redirect_to(si_uri.to_s))
+        expect { authority.get_recursive(si_uri) }.to raise_error('Too many redirects')
+        expect(Net::HTTP).to have_received(:get_response).exactly(10).times
+      end
+    end
+
+    describe '#download_si_file' do
+      around(:each) do |example|
+        Dir.mktmpdir do |dir|
+          @filepath = File.join(dir, 'rdns.example.com.xml')
+          example.run
+        end
+      end
+
+      before(:each) do
+        allow(authority).to receive(:si_filepath).and_return(@filepath)
+        allow($stdout).to receive(:write)
+      end
+
+      it 'writes the response to the SI file' do
+        allow(Net::HTTP).to receive(:get_response).with(si_uri).and_return(success)
+        authority.download_si_file
+        expect(File.read(@filepath)).to eql('<serviceInformation/>')
+      end
+
+      it 'does not download the file again if it already exists' do
+        File.write(@filepath, 'existing')
+        expect(Net::HTTP).not_to receive(:get_response)
+        authority.download_si_file
+        expect(File.read(@filepath)).to eql('existing')
+      end
+
+      it 'does not download anything if there is no RadioEPG server' do
+        authority.update(:radioepg_server => nil)
+        expect(Net::HTTP).not_to receive(:get_response)
+        authority.download_si_file
+        expect(File.exist?(@filepath)).to be(false)
+      end
+
+      it 'clears the RadioEPG server if the file is not found' do
+        allow(Net::HTTP).to receive(:get_response).with(si_uri).and_return(not_found)
+        authority.download_si_file
+        expect(File.exist?(@filepath)).to be(false)
+        expect(authority.reload.radioepg_server).to be_nil
       end
     end
   end

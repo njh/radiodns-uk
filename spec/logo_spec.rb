@@ -26,4 +26,25 @@ describe Logo do
       expect(logo.pixels).to eql(3584)
     end
   end
+
+  describe 'saving' do
+    it 'stores the number of pixels in the database' do
+      logo.save
+      expect(Logo[logo.id].pixels).to eql(3584)
+    end
+
+    it 'updates the number of pixels when the size changes' do
+      logo.save
+      logo.update(:size => '600x600')
+      expect(Logo[logo.id].pixels).to eql(360000)
+    end
+
+    it 'does not allow two logos of the same size for a service' do
+      service = Service.create(:long_name => 'BBC Radio 6 Music')
+      Logo.create(:service => service, :size => '32x32')
+      expect {
+        Logo.create(:service => service, :size => '32x32')
+      }.to raise_error(Sequel::ValidationFailed)
+    end
+  end
 end
