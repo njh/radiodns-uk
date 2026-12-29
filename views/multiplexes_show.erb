@@ -27,9 +27,6 @@
       <% if @multiplex.homepage %>
       <li><%== link_to('Official Homepage', @multiplex.homepage) %></li>
       <% end %>
-      <% if @multiplex.twitter_username %>
-      <li>Twitter: <%== link_to('@'+@multiplex.twitter_username, @multiplex.twitter_url) %></li>
-      <% end %>
       <% if @multiplex.wikipedia_url %>
       <li><%== link_to('Wikipedia Page', @multiplex.wikipedia_url) %></li>
       <% end %>

@@ -15,17 +15,6 @@ describe Multiplex do
     end
   end
 
-  describe '#twitter_url' do
-    it 'returns the Twitter URL when there is a username' do
-      multiplex.twitter_username = 'example'
-      expect(multiplex.twitter_url).to eq("https://twitter.com/example")
-    end
-
-    it 'returns nil when there is no username' do
-      expect(multiplex.twitter_url).to be_nil
-    end
-  end
-
   describe '#wikidata_url' do
     it 'returns the Wikidata URL when there is an identifier' do
       multiplex.wikidata_id = 'Q42'

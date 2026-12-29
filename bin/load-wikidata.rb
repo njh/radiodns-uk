@@ -16,7 +16,7 @@ sparql = SPARQL::Client.new(
 
 
 query = <<END
-SELECT ?item ?itemLabel ?ownerLabel ?inception ?homepage ?twitter ?bearer ?article
+SELECT ?item ?itemLabel ?ownerLabel ?inception ?homepage ?bearer ?article
 WHERE 
 {
   ?item wdt:P31 wd:Q5204199 .   # instance of: DAB Ensemble
@@ -24,7 +24,6 @@ WHERE
   OPTIONAL { ?item wdt:P127 ?owner . }
   OPTIONAL { ?item wdt:P571 ?inception . }
   OPTIONAL { ?item wdt:P856 ?homepage . }
-  OPTIONAL { ?item wdt:P2002 ?twitter . }
   OPTIONAL { ?item wdt:P7576 ?bearer . }
 
   FILTER NOT EXISTS {
@@ -68,7 +67,6 @@ result.each do |row|
   multiplex.owner = row[:ownerLabel].to_s
   multiplex.launch_date = row[:inception].to_s
   multiplex.homepage = row[:homepage]
-  multiplex.twitter_username = row[:twitter]
   multiplex.wikidata_id = File.basename(row[:item].path)
   multiplex.wikipedia_url = row[:article]
   multiplex.save
