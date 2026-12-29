@@ -204,8 +204,9 @@ end
 xlsx = Roo::Spreadsheet.open('TxParams.xlsx')
 puts "TxParams Sheets: #{xlsx.sheets.join(', ')}"
 
-import_dab(xlsx, 'DAB')
-import_fm(xlsx, 'VHF')
+# Use a transaction for each sheet, because committing every row individually is slow
+DB.transaction { import_dab(xlsx, 'DAB') }
+DB.transaction { import_fm(xlsx, 'VHF') }
 
 puts "   DAB Bearers: #{Bearer.where(:type => Bearer::TYPE_DAB).count}"
 puts "    FM Bearers: #{Bearer.where(:type => Bearer::TYPE_FM).count}"
