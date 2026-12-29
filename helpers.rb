@@ -16,10 +16,12 @@ def link_to(text, href=nil, options={})
 end
 
 def nav_item(text, href)
-  klass = 'nav-item'
-  klass += ' active' if request.path.start_with?(href)
-  "<li class='#{klass}'>" +
-  link_to(text, href, :class => 'nav-link') +
+  options = {:class => 'nav-link'}
+  if request.path.start_with?(href)
+    options = {:class => 'nav-link active', 'aria-current' => 'page'}
+  end
+  "<li class='nav-item'>" +
+  link_to(text, href, options) +
   "</li>"
 end
 

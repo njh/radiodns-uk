@@ -46,9 +46,15 @@
   background-color: #dd5f24;
 }
 
-a { color: #1c82b2; }
+a {
+  color: #1c82b2;
+  text-decoration: none;
+}
 
 a:hover { color: #125270; }
+
+/* Exclude links with a class, so that buttons and navigation aren't underlined */
+a:not([class]):hover { text-decoration: underline; }
 
 .footer a {
   color: #156286;

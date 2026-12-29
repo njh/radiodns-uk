@@ -3,7 +3,7 @@
 <div id="logobar" class="container clearfix">
   <% @logos.each do |logo| %>
     <a href="<%= logo.service.path %>">
-    <%== content_tag('img', nil, :src => logo.url, :width => 64, :height => 64, :class => "float-left") %>
+    <%== content_tag('img', nil, :src => logo.url, :width => 64, :height => 64, :class => "float-start") %>
     </a>
   <% end %>
 </div>

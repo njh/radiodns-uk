@@ -139,7 +139,7 @@
     <div class="clearfix">
     <% @service.logos.each do |logo| %>
       <% break if logo.pixels > 76800 %>
-      <div class="float-left m-2">
+      <div class="float-start m-2">
       <h5><%= logo.size %></h5>
         <a href="<%= logo.url %>">
         <img class="img-thumbnail"
