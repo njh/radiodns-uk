@@ -1,0 +1,25 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rspec:
+    # There is no build of Ruby 3.1.2 for ubuntu-latest (26.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Installs the version of Ruby in .ruby-version, and caches the gems
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Run the specs
+        run: bundle exec rspec
